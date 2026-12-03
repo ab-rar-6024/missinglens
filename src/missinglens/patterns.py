@@ -274,6 +274,9 @@ def detect_mar(
     if col not in df.columns:
         return PatternResult(False, 0.0, 1.0, {"drivers": [], "cv_auc": 0.5})
 
+    if len(df) > 50_000:
+        df = df.sample(n=50_000, random_state=42)
+
     missing_mask = df[col].isna()
     if not _has_enough_data(missing_mask, config):
         return PatternResult(False, 0.0, 1.0, {"drivers": [], "cv_auc": 0.5})
