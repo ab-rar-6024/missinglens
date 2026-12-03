@@ -63,6 +63,27 @@ def test_low_power_confidence_downgrade():
     assert "Low-power regime" in rec.reason
 
 
+def test_real_data_complete_columns_mcar_fpr():
+    rng = np.random.default_rng(123)
+    # Realistic complete columns (skewed income-like + categorical)
+    n = 1000
+    base = pd.DataFrame(
+        {
+            "age": rng.integers(18, 80, size=n).astype(float),
+            "income": rng.lognormal(10.5, 0.8, size=n),
+            "region": rng.choice(["N", "S", "E", "W"], size=n),
+        }
+    )
+    fp = 0
+    trials = 20
+    for s in range(trials):
+        df_mcar, _ = inject_pattern(base, target_col="income", pattern="MCAR", rate=0.15, seed=s)
+        pat = ml.analyze(df_mcar).summary().set_index("column").loc["income", "pattern"]
+        if pat not in ("MCAR", "no pattern detected (low power)"):
+            fp += 1
+    assert fp / trials <= 0.05, f"Real-like MCAR FPR too high: {fp}/{trials}"
+
+
 @pytest.mark.parametrize(
     "pattern,dtype_class,rate,is_sym,expected",
     [
