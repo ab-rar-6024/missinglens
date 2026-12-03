@@ -190,7 +190,7 @@ def analyze(
                 config=config,
             )
             is_low_power = (
-                info.missing_count < config.min_missing_for_test or info.total_count < 100
+                info.missing_count < 40 or info.total_count < 100
             )
             if pat == "MCAR" and is_low_power:
                 pat = "no pattern detected (low power)"

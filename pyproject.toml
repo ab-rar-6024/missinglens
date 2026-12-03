@@ -38,6 +38,7 @@ dev = [
     "pytest>=7.4",
     "ruff>=0.4",
     "matplotlib>=3.7",
+    "psutil>=5.9",
 ]
 
 [project.scripts]
