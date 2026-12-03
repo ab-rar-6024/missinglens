@@ -9,9 +9,9 @@ class ThresholdConfig:
 
     alpha: float = 0.01
     min_samples: int = 20
-    min_missing_for_test: int = 5
+    min_missing_for_test: int = 15
     trend_rho_threshold: float = 0.25
-    mar_auc_threshold: float = 0.60
+    mar_auc_threshold: float = 0.65
     comissing_corr_threshold: float = 0.40
     block_min_length: int = 5
     drop_threshold_pct: float = 60.0

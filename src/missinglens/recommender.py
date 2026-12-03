@@ -163,6 +163,7 @@ def recommend(
     drivers: list[str],
     has_time_col: bool,
     is_symmetric: bool = False,
+    missing_count: int | None = None,
     config: ThresholdConfig = DEFAULT_CONFIG,
 ) -> Recommendation:
     """Evaluate the declarative RULES table and return the first matching Recommendation."""
@@ -176,12 +177,21 @@ def recommend(
         "is_symmetric": is_symmetric,
         "drop_threshold_pct": config.drop_threshold_pct,
     }
+    low_power = (
+        missing_count is not None
+        and 0 < missing_count < config.min_missing_for_test
+        and missing_pct <= config.drop_threshold_pct
+    )
     for rule in RULES:
         if rule.predicate(ctx):
+            conf = "low" if low_power and rule.method not in ("none", "do_not_impute") else rule.confidence
+            reason = rule.reason_template.format(**ctx)
+            if low_power and rule.method not in ("none", "do_not_impute"):
+                reason += f" (Low-power regime: only {missing_count} missing values.)"
             return Recommendation(
                 method=rule.method,
-                confidence=rule.confidence,
-                reason=rule.reason_template.format(**ctx),
+                confidence=conf,
+                reason=reason,
                 drivers=list(drivers),
             )
     return Recommendation(

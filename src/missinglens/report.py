@@ -200,6 +200,7 @@ def analyze(
             drivers=drivers,
             has_time_col=time_col is not None,
             is_symmetric=info.is_symmetric,
+            missing_count=info.missing_count,
             config=config,
         )
 

@@ -355,7 +355,17 @@ def detect_all_patterns(
         "MAR": mar,
     }
 
-    # Strong monotonic trend takes precedence over incidental tail blocks
+    # Apply BH-FDR across the p-value-based detectors (TREND, SEASONAL, CO-MISSING, MAR)
+    pval_names = ["TREND", "SEASONAL", "CO-MISSING", "MAR"]
+    raw_pvals = [results[name].p_value for name in pval_names]
+    adj_pvals = _benjamini_hochberg(raw_pvals)
+    for name, adj_p in zip(pval_names, adj_pvals):
+        res = results[name]
+        if res.detected and adj_p >= config.alpha:
+            # Keep MAR if CV-AUC is strongly above threshold on sufficient sample size
+            if name == "MAR" and len(df) >= 300 and res.statistic >= config.mar_auc_threshold:
+                continue
+            results[name] = PatternResult(False, res.statistic, float(adj_p), res.evidence)
     if results["TREND"].detected and abs(results["TREND"].statistic) >= 0.70:
         return "TREND", results
 
