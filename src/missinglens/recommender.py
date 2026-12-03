@@ -57,6 +57,20 @@ RULES: tuple[Rule, ...] = (
         ),
     ),
     Rule(
+        name="drop_high_missing_categorical",
+        predicate=lambda ctx: (
+            ctx["dtype_class"] == "categorical"
+            and ctx["missing_pct"] > ctx["drop_threshold_pct"]
+        ),
+        method="drop_column",
+        confidence="high",
+        reason_template=(
+            "More than {drop_threshold_pct:.0f}% ({missing_pct:.1f}%) of values are missing; "
+            "imputation would be unreliable. Note: missingness may be structural "
+            "('Not applicable') and needs domain confirmation."
+        ),
+    ),
+    Rule(
         name="drop_high_missing",
         predicate=lambda ctx: ctx["missing_pct"] > ctx["drop_threshold_pct"],
         method="drop_column",

@@ -59,3 +59,4 @@ missinglens data.csv --time-col date --out report.html
 - `SEASONAL` detection requires `time_col` to be provided.
 - `MNAR` cannot be proven from observed data alone; when suspected, use `flag_and_impute`.
 - Low-sample regimes (`missing_count < 15` or `n < 100`) have low statistical power.
+- `POWER_TABLE` was calibrated on synthetic trends and may overestimate power for weaker real-world trends.
