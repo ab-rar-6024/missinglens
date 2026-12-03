@@ -11,7 +11,7 @@ import pandas as pd
 
 from missinglens.analyzer import AnalysisResult, analyze_columns
 from missinglens.apply import apply_recommendations
-from missinglens.config import DEFAULT_CONFIG, ThresholdConfig
+from missinglens.config import DEFAULT_CONFIG, ThresholdConfig, estimate_detection_power
 from missinglens.patterns import PatternResult, detect_all_patterns
 from missinglens.recommender import Recommendation, recommend
 
@@ -189,10 +189,7 @@ def analyze(
                 time_col=time_col,
                 config=config,
             )
-            is_low_power = (
-                info.missing_count < 40 or info.total_count < 100
-            )
-            if pat == "MCAR" and is_low_power:
+            if pat == "MCAR" and estimate_detection_power(info.total_count, info.missing_count) < 0.80:
                 pat = "no pattern detected (low power)"
             drivers = details.get("MAR", PatternResult(False, 0.0, 1.0)).evidence.get("drivers", [])
 
@@ -206,6 +203,7 @@ def analyze(
             has_time_col=time_col is not None,
             is_symmetric=info.is_symmetric,
             missing_count=info.missing_count,
+            total_count=info.total_count,
             config=config,
         )
 

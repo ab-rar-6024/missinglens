@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Callable
 
-from missinglens.config import DEFAULT_CONFIG, ThresholdConfig
+from missinglens.config import DEFAULT_CONFIG, ThresholdConfig, estimate_detection_power
 
 
 @dataclass(frozen=True)
@@ -164,6 +164,7 @@ def recommend(
     has_time_col: bool,
     is_symmetric: bool = False,
     missing_count: int | None = None,
+    total_count: int | None = None,
     config: ThresholdConfig = DEFAULT_CONFIG,
 ) -> Recommendation:
     """Evaluate the declarative RULES table and return the first matching Recommendation."""
@@ -179,7 +180,8 @@ def recommend(
     }
     low_power = (
         missing_count is not None
-        and 0 < missing_count < config.min_missing_for_test
+        and total_count is not None
+        and estimate_detection_power(total_count, missing_count) < 0.80
         and missing_pct <= config.drop_threshold_pct
     )
     for rule in RULES:
