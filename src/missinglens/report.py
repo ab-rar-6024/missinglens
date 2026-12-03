@@ -189,7 +189,8 @@ def analyze(
                 time_col=time_col,
                 config=config,
             )
-            if pat == "MCAR" and estimate_detection_power(info.total_count, info.missing_count) < 0.80:
+            low_pwr = estimate_detection_power(info.total_count, info.missing_count) < 0.80
+            if pat == "MCAR" and low_pwr:
                 pat = "no pattern detected (low power)"
             drivers = details.get("MAR", PatternResult(False, 0.0, 1.0)).evidence.get("drivers", [])
 
