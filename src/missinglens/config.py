@@ -7,11 +7,11 @@ from dataclasses import dataclass
 class ThresholdConfig:
     """Thresholds used by pattern detectors and recommender."""
 
-    alpha: float = 0.05
+    alpha: float = 0.01
     min_samples: int = 20
     min_missing_for_test: int = 5
-    trend_rho_threshold: float = 0.30
-    mar_auc_threshold: float = 0.65
+    trend_rho_threshold: float = 0.25
+    mar_auc_threshold: float = 0.60
     comissing_corr_threshold: float = 0.40
     block_min_length: int = 5
     drop_threshold_pct: float = 60.0
