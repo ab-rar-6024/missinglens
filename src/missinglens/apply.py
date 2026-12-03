@@ -43,12 +43,13 @@ def apply_recommendations(
             imp = SimpleImputer(strategy="most_frequent")
             out[[col]] = imp.fit_transform(out[[col]])
             log.append(f"Imputed '{col}' with mode.")
-        elif rec.method == "unknown_category":
+        elif rec.method in ("unknown_category", "recode_not_applicable"):
+            fill_val = "None/Not applicable" if rec.method == "recode_not_applicable" else "Unknown"
             if isinstance(out[col].dtype, pd.CategoricalDtype):
-                if "Unknown" not in out[col].cat.categories:
-                    out[col] = out[col].cat.add_categories(["Unknown"])
-            out[col] = out[col].fillna("Unknown")
-            log.append(f"Filled '{col}' missing values with 'Unknown'.")
+                if fill_val not in out[col].cat.categories:
+                    out[col] = out[col].cat.add_categories([fill_val])
+            out[col] = out[col].fillna(fill_val)
+            log.append(f"Filled '{col}' missing values with '{fill_val}'.")
         elif rec.method in ("interpolate", "interpolate_short_flag_long"):
             limit = config.short_gap_limit if rec.method == "interpolate_short_flag_long" else None
             if rec.method == "interpolate_short_flag_long":

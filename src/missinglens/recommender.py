@@ -42,6 +42,21 @@ RULES: tuple[Rule, ...] = (
         reason_template="Column has no missing values.",
     ),
     Rule(
+        name="structural_not_applicable",
+        predicate=lambda ctx: (
+            ctx["dtype_class"] == "categorical"
+            and ctx["missing_pct"] > ctx["drop_threshold_pct"]
+            and (ctx["pattern"] in ("MAR", "CO-MISSING") or len(ctx["drivers"]) > 0)
+        ),
+        method="recode_not_applicable",
+        confidence="medium",
+        reason_template=(
+            "High missingness ({missing_pct:.1f}%) in categorical column explained by "
+            "{drivers_str} ({pattern}); likely structural 'Not applicable'. Recode NA to "
+            "'None/Not applicable' (domain knowledge needed to confirm)."
+        ),
+    ),
+    Rule(
         name="drop_high_missing",
         predicate=lambda ctx: ctx["missing_pct"] > ctx["drop_threshold_pct"],
         method="drop_column",
