@@ -32,20 +32,30 @@ missinglens data.csv --time-col date --out report.html
 
 | Pattern | Detection Method | Default Recommendation (Numeric) |
 | --- | --- | --- |
-| `TREND` | Spearman correlation over time/row buckets | `interpolate` |
+| `TREND` | Spearman correlation over adaptive time/row buckets | `interpolate` |
 | `SEASONAL` | Chi-square across hour/weekday/month (`time_col` required) | `interpolate` |
 | `BLOCK` | Run-length encoding vs Bernoulli null expectation | `interpolate_short_flag_long` |
 | `MAR` | Mann-Whitney / Chi-square (BH-FDR) + shallow tree CV-AUC | `knn` (using driver columns) |
 | `CO-MISSING` | Pearson correlation of missingness indicators | `iterative` |
 | `MCAR` | Default when no structured pattern is significant | `mean` (symmetric) / `median` (skewed) |
 
-## Calibration & Validation
+## When to Trust the Verdict
 
-- **Synthetic Grid**: Macro recall `0.900`, MCAR false-positive rate `0.000` (see `docs/calibration.md`).
-- **Recommendation Table**: 100% match across `(pattern, dtype, rate)` combinations.
-- **Downstream Imputation**: `knn` on MAR data reduces RMSE compared to plain mean imputation.
+- **High/Medium confidence (`missing_count >= 15`, `n >= 100`)**: Statistical tests have sufficient power; `MCAR` means no structured pattern was found despite adequate sample size.
+- **Low confidence (`"no pattern detected (low power)"`)**: Triggered when `missing_count < 15` or `n < 100`. A lack of detected pattern here does **not** prove MCAR—treat the verdict as exploratory.
+- **Domain semantics**: Real-world "not applicable" missingness (e.g., `PoolQC` in Ames Housing when a house has no pool) may appear as `MCAR` or `MAR` statistically; domain knowledge should override automated imputation.
+
+## Calibration & Held-Out Evaluation
+
+- Full 50-seed held-out evaluation (`n in {200, 1000, 10000}`, `rate in {0.02, 0.05, 0.10, 0.20}`) with 95% Wilson CIs is in [docs/evaluation.md](docs/evaluation.md).
+- **`missingly` (`0.3.0`) Comparison** (10 held-out `n=1000, rate=0.20` datasets):
+  - `MAR` driven by a fully observed column: `missinglens` detected `10/10`; `missingly.mar_mnar_test(X, Y)` returned `[]` (`0/10`).
+  - `TREND`: `missinglens` detected `10/10`; `missingly.miss_ts_summary` reports gap counts/lengths only (no trend test).
+  - `SEASONAL`: `missinglens` detected `10/10`; `missingly` has no seasonal detector.
+- **Performance (1M × 50)**: `31.99s`, `128.8 MB` tracemalloc peak (down from `260.38s` before 50k subsampling in `detect_mar`).
 
 ## Limitations
 
 - `SEASONAL` detection requires `time_col` to be provided.
 - `MNAR` cannot be proven from observed data alone; when suspected, use `flag_and_impute`.
+- Low-sample regimes (`missing_count < 15` or `n < 100`) have low statistical power.
