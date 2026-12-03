@@ -156,7 +156,16 @@ def detect_block(
     blocks = [(int(starts[i]), int(ends[i])) for i in long_idx]
     longest_gap = int(lengths.max()) if len(lengths) > 0 else 0
     block_count = len(blocks)
-    detected = longest_gap >= config.block_min_length
+
+    # Expected longest random run under Bernoulli(p): ~ log(n) / -log(p)
+    p = float(arr.mean())
+    n = len(arr)
+    if 0.0 < p < 1.0:
+        expected_random_run = np.log(max(n, 2)) / max(-np.log(p), 1e-3)
+    else:
+        expected_random_run = float(n)
+    min_required = max(config.block_min_length, int(np.ceil(expected_random_run * 1.8)) + 2)
+    detected = longest_gap >= min_required
 
     return PatternResult(
         detected=detected,
@@ -343,8 +352,12 @@ def detect_all_patterns(
         "MAR": mar,
     }
 
+    # Strong monotonic trend takes precedence over incidental tail blocks
+    if results["TREND"].detected and abs(results["TREND"].statistic) >= 0.70:
+        return "TREND", results
+
     # Priority order when multiple patterns are detected
-    for name in ("TREND", "SEASONAL", "BLOCK", "MAR", "CO-MISSING"):
+    for name in ("BLOCK", "SEASONAL", "TREND", "CO-MISSING", "MAR"):
         if results[name].detected:
             return name, results
 
