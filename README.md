@@ -60,4 +60,4 @@ missinglens data.csv --time-col date --out report.html
 - `MNAR` cannot be proven from observed data alone; when suspected, use `flag_and_impute`.
 - Low-sample regimes (`missing_count < 15` or `n < 100`) have low statistical power.
 - `POWER_TABLE` was calibrated on synthetic trends and may overestimate power for weaker real-world trends.
-- In the fresh-seed evaluation (`2000..2049`, [docs/evaluation_final.md](docs/evaluation_final.md)), wrong-but-confident verdicts exceeded 5% in 3 regimes: `n=200, rate=0.20, TREND` (`5/50`, 10%), `n=10000, rate=0.05, TREND` (`42/50`, 84% due to `BLOCK` precedence), and `n=10000, rate=0.20, CO-MISSING` (`6/100`, 6%).
+- In the fresh-seed evaluation (`3000..3049`, [docs/evaluation_final.md](docs/evaluation_final.md)), wrong-but-confident verdicts exceeded 5% in 3 regimes: `n=200, rate=0.20, MAR` (`3/50`, 6.0%), `n=200, rate=0.20, TREND` (`4/50`, 8.0%), and `n=10000, rate=0.10, CO-MISSING` (`6/100`, 6.0%).

@@ -130,6 +130,33 @@ def test_power_table_and_low_power_trend():
         assert s["confidence"] == "low"
 
 
+def test_trend_at_10k_rate_005_not_stolen():
+    base = make_complete_dataframe(n_rows=10_000, seed=2000, include_time=True)
+    df_t, _ = inject_pattern(base, target_col="num_b", pattern="TREND", rate=0.05, seed=2000)
+    pat = ml.analyze(df_t, time_col="date").summary().set_index("column").loc["num_b", "pattern"]
+    assert pat == "TREND"
+
+
+def test_block_without_trend_is_block():
+    base = make_complete_dataframe(n_rows=1000, seed=42, include_time=True)
+    df_b, _ = inject_pattern(base, target_col="num_b", pattern="BLOCK", rate=0.20, seed=42)
+    pat = ml.analyze(df_b, time_col="date").summary().set_index("column").loc["num_b", "pattern"]
+    assert pat == "BLOCK"
+
+
+def test_trend_and_block_both_detected():
+    rng = np.random.default_rng(7)
+    n = 1000
+    probs = np.linspace(0.02, 0.40, n)
+    mask = rng.random(n) < probs
+    mask[400:480] = True
+    df = pd.DataFrame({"x": np.where(mask, np.nan, rng.normal(size=n))})
+    rep = ml.analyze(df)
+    details = rep._pattern_details["x"]
+    assert details["TREND"].detected is True
+    assert details["BLOCK"].detected is True
+
+
 @pytest.mark.parametrize(
     "pattern,dtype_class,rate,is_sym,expected",
     [
