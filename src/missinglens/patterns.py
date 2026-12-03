@@ -71,22 +71,20 @@ def detect_trend(
             order = ts[valid].argsort(kind="mergesort")
             mask = mask.iloc[valid.to_numpy().nonzero()[0][order]].reset_index(drop=True)
 
-    n_miss = int(mask.sum())
-    n_buckets = min(12, max(5, n_miss // 8))
-    buckets = np.array_split(mask.to_numpy(), n_buckets)
-    rates = np.array([b.mean() for b in buckets if len(b) > 0], dtype=float)
-    if len(rates) < 4 or np.allclose(rates, rates[0]):
-        return PatternResult(False, 0.0, 1.0, {"buckets": len(rates)})
+    arr = mask.to_numpy(dtype=float)
+    if np.std(arr) == 0:
+        return PatternResult(False, 0.0, 1.0, {"method": "point_biserial"})
 
-    rho, p_val = stats.spearmanr(np.arange(len(rates)), rates)
-    rho = float(rho) if np.isfinite(rho) else 0.0
+    idx = np.arange(len(arr), dtype=float)
+    r_val, p_val = stats.pearsonr(idx, arr)
+    r_val = float(r_val) if np.isfinite(r_val) else 0.0
     p_val = float(p_val) if np.isfinite(p_val) else 1.0
-    detected = abs(rho) >= config.trend_rho_threshold and p_val < config.alpha
+    detected = p_val < config.alpha
     return PatternResult(
         detected=detected,
-        statistic=rho,
+        statistic=r_val,
         p_value=p_val,
-        evidence={"buckets": len(rates), "direction": "increasing" if rho > 0 else "decreasing"},
+        evidence={"method": "point_biserial", "direction": "increasing" if r_val > 0 else "decreasing"},
     )
 
 
