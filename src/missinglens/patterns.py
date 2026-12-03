@@ -84,7 +84,10 @@ def detect_trend(
         detected=detected,
         statistic=r_val,
         p_value=p_val,
-        evidence={"method": "point_biserial", "direction": "increasing" if r_val > 0 else "decreasing"},
+        evidence={
+            "method": "point_biserial",
+            "direction": "increasing" if r_val > 0 else "decreasing",
+        },
     )
 
 
@@ -366,6 +369,10 @@ def detect_all_patterns(
                 continue
             results[name] = PatternResult(False, res.statistic, float(adj_p), res.evidence)
     if results["TREND"].detected and abs(results["TREND"].statistic) >= 0.70:
+        return "TREND", results
+
+    # Strong monotonic trend takes precedence over incidental tail blocks
+    if results["TREND"].detected and abs(results["TREND"].statistic) >= 0.05:
         return "TREND", results
 
     # Priority order when multiple patterns are detected

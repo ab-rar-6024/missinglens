@@ -21,24 +21,24 @@ class ThresholdConfig:
 DEFAULT_CONFIG = ThresholdConfig()
 
 
-# Simulation-based minimum-power lookup: (n_rows_bucket, missing_count) -> min(TREND, SEASONAL) power
+# End-to-end min(TREND, SEASONAL) recall lookup: (n_rows, missing_count, power)
 POWER_TABLE: tuple[tuple[int, int, float], ...] = (
-    (10000, 180, 0.94),
-    (1000, 90, 0.98),
-    (1000, 50, 0.76),
-    (200, 40, 0.92),
-    (200, 20, 0.34),
+    (10000, 1000, 1.00),
+    (10000, 200, 0.60),
+    (1000, 100, 0.88),
+    (1000, 50, 0.36),
+    (1000, 20, 0.06),
+    (200, 40, 0.88),
+    (200, 20, 0.32),
 )
 
 
 def estimate_detection_power(n_rows: int, missing_count: int) -> float:
-    """Estimate detection power for TREND/SEASONAL from (n_rows, missing_count)."""
+    """Estimate end-to-end detection power for TREND/SEASONAL from (n_rows, missing_count)."""
     if n_rows < 100 or missing_count < 15:
         return 0.10
-    if missing_count >= 90:
-        return 0.95
-    if n_rows >= 1000 and missing_count >= 80:
-        return 0.90
-    if n_rows >= 200 and missing_count >= 40:
-        return 0.85
-    return 0.50
+    if n_rows >= 10000:
+        return 1.00 if missing_count >= 500 else 0.60
+    if n_rows >= 1000:
+        return 0.88 if missing_count >= 90 else 0.36
+    return 0.88 if missing_count >= 40 else 0.32

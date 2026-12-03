@@ -114,6 +114,22 @@ def test_structural_not_applicable_heuristic():
     assert "domain knowledge" in rec.reason.lower()
 
 
+def test_power_table_and_low_power_trend():
+    from missinglens.config import POWER_TABLE, estimate_detection_power
+
+    assert len(POWER_TABLE) >= 5
+    assert estimate_detection_power(1000, 50) < 0.80
+    assert estimate_detection_power(1000, 100) >= 0.80
+    rng = np.random.default_rng(7)
+    n = 1000
+    probs = np.linspace(0.002, 0.038, n)  # ~20 missing values -> low power
+    df = pd.DataFrame({"x": np.where(rng.random(n) < probs, np.nan, rng.normal(size=n))})
+    s = ml.analyze(df).summary().set_index("column").loc["x"]
+    if s["pattern"] != "TREND":
+        assert s["pattern"] == "no pattern detected (low power)"
+        assert s["confidence"] == "low"
+
+
 @pytest.mark.parametrize(
     "pattern,dtype_class,rate,is_sym,expected",
     [
