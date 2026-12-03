@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "missinglens"
-version = "0.1.0"
+version = "0.1.0a1"
 description = "Analyze missing data per column: missingness rate, pattern detection, dtype-aware recommendations, and safe imputation."
 readme = "README.md"
 requires-python = ">=3.10"

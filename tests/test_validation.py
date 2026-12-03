@@ -58,6 +58,7 @@ def test_low_power_confidence_downgrade():
         has_time_col=False,
         is_symmetric=True,
         missing_count=8,
+        total_count=200,
     )
     assert rec.confidence == "low"
     assert "Low-power regime" in rec.reason
@@ -82,6 +83,35 @@ def test_real_data_complete_columns_mcar_fpr():
         if pat not in ("MCAR", "no pattern detected (low power)"):
             fp += 1
     assert fp / trials <= 0.05, f"Real-like MCAR FPR too high: {fp}/{trials}"
+
+
+def test_bucket_free_trend_on_sparse_series():
+    rng = np.random.default_rng(123)
+    n = 1000
+    probs = np.linspace(0.005, 0.095, n)
+    df = pd.DataFrame({"x": np.where(rng.random(n) < probs, np.nan, rng.normal(size=n))})
+    pat = ml.analyze(df).summary().set_index("column").loc["x", "pattern"]
+    assert pat == "TREND"
+
+
+def test_power_based_low_power_verdict():
+    rng = np.random.default_rng(42)
+    df = pd.DataFrame({"x": np.where(rng.random(200) < 0.05, np.nan, rng.normal(size=200))})
+    s = ml.analyze(df).summary().set_index("column").loc["x"]
+    assert s["pattern"] == "no pattern detected (low power)"
+    assert s["confidence"] == "low"
+
+
+def test_structural_not_applicable_heuristic():
+    rec = recommend(
+        dtype_class="categorical",
+        missing_pct=85.0,
+        pattern="MAR",
+        drivers=["PoolArea"],
+        has_time_col=False,
+    )
+    assert rec.method == "recode_not_applicable"
+    assert "domain knowledge" in rec.reason.lower()
 
 
 @pytest.mark.parametrize(
