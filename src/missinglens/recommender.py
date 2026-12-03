@@ -184,7 +184,8 @@ def recommend(
     )
     for rule in RULES:
         if rule.predicate(ctx):
-            conf = "low" if low_power and rule.method not in ("none", "do_not_impute") else rule.confidence
+            is_downgraded = low_power and rule.method not in ("none", "do_not_impute")
+            conf = "low" if is_downgraded else rule.confidence
             reason = rule.reason_template.format(**ctx)
             if low_power and rule.method not in ("none", "do_not_impute"):
                 reason += f" (Low-power regime: only {missing_count} missing values.)"

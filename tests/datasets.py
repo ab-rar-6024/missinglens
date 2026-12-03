@@ -43,8 +43,9 @@ def load_air_quality() -> pd.DataFrame:
                 df = pd.read_csv(f, sep=";", decimal=",")
     df = df.dropna(axis=1, how="all").dropna(axis=0, how="all")
     if "Date" in df.columns and "Time" in df.columns:
+        time_str = df["Time"].astype(str).str.replace(".", ":", regex=False)
         df["datetime"] = pd.to_datetime(
-            df["Date"].astype(str) + " " + df["Time"].astype(str).str.replace(".", ":", regex=False),
+            df["Date"].astype(str) + " " + time_str,
             format="%d/%m/%Y %H:%M:%S",
             errors="coerce",
         )
