@@ -189,6 +189,8 @@ def analyze(
                 time_col=time_col,
                 config=config,
             )
+            if pat == "MCAR" and (info.missing_count < config.min_missing_for_test or info.total_count < 100):
+                pat = "no pattern detected (low power)"
             drivers = details.get("MAR", PatternResult(False, 0.0, 1.0)).evidence.get("drivers", [])
 
         patterns[col] = pat

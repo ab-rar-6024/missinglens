@@ -71,7 +71,8 @@ def detect_trend(
             order = ts[valid].argsort(kind="mergesort")
             mask = mask.iloc[valid.to_numpy().nonzero()[0][order]].reset_index(drop=True)
 
-    n_buckets = min(20, max(5, len(mask) // 20))
+    n_miss = int(mask.sum())
+    n_buckets = min(12, max(5, n_miss // 8))
     buckets = np.array_split(mask.to_numpy(), n_buckets)
     rates = np.array([b.mean() for b in buckets if len(b) > 0], dtype=float)
     if len(rates) < 4 or np.allclose(rates, rates[0]):
