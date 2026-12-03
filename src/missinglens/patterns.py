@@ -372,7 +372,7 @@ def detect_all_patterns(
         return "TREND", results
 
     # Strong monotonic trend takes precedence over incidental tail blocks
-    if results["TREND"].detected and abs(results["TREND"].statistic) >= 0.05:
+    if results["TREND"].detected and abs(results["TREND"].statistic) >= 0.15:
         return "TREND", results
 
     # Priority order when multiple patterns are detected
