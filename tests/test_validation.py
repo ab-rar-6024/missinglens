@@ -3,15 +3,64 @@ import pandas as pd
 import pytest
 
 import missinglens as ml
+from missinglens.patterns import detect_mar
 from missinglens.recommender import recommend
-from scripts.calibrate import evaluate_config
-from tests.synthetic import inject_pattern
+from scripts.evaluate import wilson_ci
+from tests.synthetic import generate_synthetic_suite, inject_pattern, make_complete_dataframe
 
 
-def test_detection_accuracy_and_mcar_fpr():
-    macro_recall, mcar_fpr, per_pat = evaluate_config(ml.report.DEFAULT_CONFIG)
-    assert mcar_fpr <= 0.05, f"MCAR FPR too high: {mcar_fpr}"
-    assert macro_recall >= 0.85, f"Macro recall too low: {macro_recall} ({per_pat})"
+def test_per_pattern_recall_and_mcar_fpr_well_powered():
+    seeds = range(2000, 2020)
+    hits: dict[str, int] = {}
+    tot: dict[str, int] = {}
+    mcar_fp = 0
+    mcar_tot = 0
+
+    for s in seeds:
+        for item in generate_synthetic_suite(n_rows=1000, rate=0.20, seed=s):
+            rep = ml.analyze(item.df, time_col=item.time_col)
+            summ = rep.summary().set_index("column")
+            for col, exp in item.ground_truth.items():
+                pred = str(summ.loc[col, "pattern"])
+                if exp == "MCAR":
+                    mcar_tot += 1
+                    if pred != "MCAR":
+                        mcar_fp += 1
+                else:
+                    tot[exp] = tot.get(exp, 0) + 1
+                    if pred == exp:
+                        hits[exp] = hits.get(exp, 0) + 1
+
+    assert mcar_fp / mcar_tot <= 0.05, f"MCAR FPR too high: {mcar_fp}/{mcar_tot}"
+    for pat, n in tot.items():
+        k = hits.get(pat, 0)
+        lo, _ = wilson_ci(k, n)
+        assert k / n >= 0.90, f"{pat} recall {k}/{n} < 0.90"
+        assert lo >= 0.70, f"{pat} Wilson lower bound {lo:.3f} < 0.70"
+
+
+def test_mar_subsampling_consistent_on_100k():
+    base = make_complete_dataframe(n_rows=100_000, seed=77, include_time=False)
+    df_mar, _ = inject_pattern(base, target_col="num_b", pattern="MAR", rate=0.20, seed=77)
+    res_subsampled = detect_mar("num_b", df_mar)
+    res_unsampled = detect_mar("num_b", df_mar.iloc[:40_000])
+    assert res_subsampled.detected is True
+    assert res_unsampled.detected is True
+    assert "num_a" in res_subsampled.evidence["drivers"]
+
+
+def test_low_power_confidence_downgrade():
+    rec = recommend(
+        dtype_class="numeric",
+        missing_pct=4.0,
+        pattern="MCAR",
+        drivers=[],
+        has_time_col=False,
+        is_symmetric=True,
+        missing_count=8,
+    )
+    assert rec.confidence == "low"
+    assert "Low-power regime" in rec.reason
 
 
 @pytest.mark.parametrize(
