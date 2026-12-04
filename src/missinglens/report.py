@@ -181,6 +181,8 @@ def analyze(
             pat = "NONE"
             details: dict[str, PatternResult] = {}
             drivers: list[str] = []
+            is_exact_comissing = False
+            partners: list[str] = []
         else:
             pat, details = detect_all_patterns(
                 col,
@@ -189,10 +191,17 @@ def analyze(
                 time_col=time_col,
                 config=config,
             )
-            low_pwr = estimate_detection_power(info.total_count, info.missing_count) < 0.80
-            if pat == "MCAR" and low_pwr:
-                pat = "no pattern detected (low power)"
+            observed_count = info.total_count - info.missing_count
+            if pat == "MCAR" and observed_count < config.min_missing_for_test:
+                pat = "insufficient data"
+            else:
+                low_pwr = estimate_detection_power(info.total_count, info.missing_count) < 0.80
+                if pat == "MCAR" and low_pwr:
+                    pat = "no pattern detected (low power)"
             drivers = details.get("MAR", PatternResult(False, 0.0, 1.0)).evidence.get("drivers", [])
+            comiss_ev = details.get("CO-MISSING", PatternResult(False, 0.0, 1.0)).evidence
+            is_exact_comissing = bool(comiss_ev.get("exact_group", False))
+            partners = comiss_ev.get("partners", [])
 
         patterns[col] = pat
         pattern_details[col] = details
@@ -205,6 +214,8 @@ def analyze(
             is_symmetric=info.is_symmetric,
             missing_count=info.missing_count,
             total_count=info.total_count,
+            is_exact_comissing=is_exact_comissing,
+            partners=partners,
             config=config,
         )
 

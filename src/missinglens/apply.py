@@ -83,6 +83,9 @@ def apply_recommendations(
                 imp = SimpleImputer(strategy="median")
                 out[[col]] = imp.fit_transform(out[[col]])
                 log.append(f"Imputed '{col}' with median fallback.")
+        elif rec.method == "flag_only":
+            out[f"{col}_was_missing"] = out[col].isna().astype(int)
+            log.append(f"Added '{col}_was_missing' flag without imputing '{col}'.")
         elif rec.method == "flag_and_impute":
             out[f"{col}_was_missing"] = out[col].isna().astype(int)
             if pd.api.types.is_numeric_dtype(out[col]):

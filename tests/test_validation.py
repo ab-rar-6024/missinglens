@@ -157,6 +157,34 @@ def test_trend_and_block_both_detected():
     assert details["BLOCK"].detected is True
 
 
+def test_exact_comissing_group_structural_actions():
+    rng = np.random.default_rng(42)
+    n = 200
+    miss = rng.random(n) < 0.15
+    df = pd.DataFrame(
+        {
+            "g_cat": np.where(miss, None, rng.choice(["A", "B"], size=n)),
+            "g_num": np.where(miss, np.nan, rng.normal(2000, 10, size=n)),
+            "other": rng.normal(0, 1, size=n),
+        }
+    )
+    rep = ml.analyze(df)
+    s = rep.summary().set_index("column")
+    assert s.loc["g_cat", "recommendation"] == "recode_not_applicable"
+    assert s.loc["g_num", "recommendation"] == "flag_only"
+    df_clean, _ = rep.apply()
+    assert "g_num_was_missing" in df_clean.columns
+    assert df_clean["g_num"].isna().sum() == int(miss.sum())
+
+
+def test_insufficient_observed_rows_verdict():
+    df = pd.DataFrame({"x": [np.nan] * 95 + [1.0, 2.0, 3.0, 4.0, 5.0]})
+    s = ml.analyze(df).summary().set_index("column").loc["x"]
+    assert s["pattern"] == "insufficient data"
+    assert s["confidence"] == "low"
+    assert s["recommendation"] == "drop_column"
+
+
 @pytest.mark.parametrize(
     "pattern,dtype_class,rate,is_sym,expected",
     [

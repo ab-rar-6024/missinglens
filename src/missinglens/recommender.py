@@ -42,6 +42,34 @@ RULES: tuple[Rule, ...] = (
         reason_template="Column has no missing values.",
     ),
     Rule(
+        name="exact_comissing_categorical",
+        predicate=lambda ctx: (
+            ctx["dtype_class"] == "categorical"
+            and ctx["is_exact_comissing"]
+        ),
+        method="recode_not_applicable",
+        confidence="medium",
+        reason_template=(
+            "Categorical column is missing on the exact same rows as {partners_str}; "
+            "likely structural 'Not applicable'. Recode NA to 'None/Not applicable' "
+            "(domain knowledge needed to confirm)."
+        ),
+    ),
+    Rule(
+        name="exact_comissing_numeric",
+        predicate=lambda ctx: (
+            ctx["dtype_class"] == "numeric"
+            and ctx["is_exact_comissing"]
+        ),
+        method="flag_only",
+        confidence="medium",
+        reason_template=(
+            "Numeric column is missing on the exact same rows as {partners_str}; "
+            "the value probably does not exist. Flag only, do not impute "
+            "(domain knowledge needed to confirm)."
+        ),
+    ),
+    Rule(
         name="structural_not_applicable",
         predicate=lambda ctx: (
             ctx["dtype_class"] == "categorical"
@@ -194,6 +222,8 @@ def recommend(
     is_symmetric: bool = False,
     missing_count: int | None = None,
     total_count: int | None = None,
+    is_exact_comissing: bool = False,
+    partners: list[str] | None = None,
     config: ThresholdConfig = DEFAULT_CONFIG,
 ) -> Recommendation:
     """Evaluate the declarative RULES table and return the first matching Recommendation."""
@@ -203,19 +233,26 @@ def recommend(
         "pattern": pattern,
         "drivers": drivers,
         "drivers_str": _format_drivers(drivers),
+        "partners_str": _format_drivers(partners or []),
         "has_time_col": has_time_col,
         "is_symmetric": is_symmetric,
+        "is_exact_comissing": is_exact_comissing,
         "drop_threshold_pct": config.drop_threshold_pct,
     }
     low_power = (
-        missing_count is not None
-        and total_count is not None
-        and estimate_detection_power(total_count, missing_count) < 0.80
-        and missing_pct <= config.drop_threshold_pct
+        pattern == "insufficient data"
+        or (
+            missing_count is not None
+            and total_count is not None
+            and estimate_detection_power(total_count, missing_count) < 0.80
+            and missing_pct <= config.drop_threshold_pct
+        )
     )
     for rule in RULES:
         if rule.predicate(ctx):
-            is_downgraded = low_power and rule.method not in ("none", "do_not_impute")
+            is_downgraded = low_power and (
+                rule.method not in ("none", "do_not_impute") or pattern == "insufficient data"
+            )
             conf = "low" if is_downgraded else rule.confidence
             reason = rule.reason_template.format(**ctx)
             if low_power and rule.method not in ("none", "do_not_impute"):
