@@ -212,7 +212,7 @@ def detect_comissingness(
         detected=len(partners) > 0,
         statistic=max_corr,
         p_value=min_p,
-        evidence={"partners": partners, "exact_group": max_corr >= 0.99},
+        evidence={"partners": partners, "exact_group": max_corr >= 0.97},
     )
 
 

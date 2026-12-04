@@ -185,6 +185,22 @@ def test_insufficient_observed_rows_verdict():
     assert s["recommendation"] == "drop_column"
 
 
+def test_time_series_block_not_overridden_by_exact_comissing():
+    rng = np.random.default_rng(42)
+    n = 200
+    df = pd.DataFrame(
+        {
+            "date": pd.date_range("2024-01-01", periods=n, freq="h"),
+            "s1": rng.normal(size=n),
+            "s2": rng.normal(size=n),
+        }
+    )
+    df.loc[50:75, ["s1", "s2"]] = np.nan
+    s = ml.analyze(df, time_col="date").summary().set_index("column")
+    assert s.loc["s1", "pattern"] == "BLOCK"
+    assert s.loc["s1", "recommendation"] == "interpolate_short_flag_long"
+
+
 @pytest.mark.parametrize(
     "pattern,dtype_class,rate,is_sym,expected",
     [

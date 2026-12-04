@@ -46,6 +46,7 @@ RULES: tuple[Rule, ...] = (
         predicate=lambda ctx: (
             ctx["dtype_class"] == "categorical"
             and ctx["is_exact_comissing"]
+            and not (ctx["has_time_col"] and ctx["pattern"] == "BLOCK")
         ),
         method="recode_not_applicable",
         confidence="medium",
@@ -60,6 +61,7 @@ RULES: tuple[Rule, ...] = (
         predicate=lambda ctx: (
             ctx["dtype_class"] == "numeric"
             and ctx["is_exact_comissing"]
+            and not (ctx["has_time_col"] and ctx["pattern"] == "BLOCK")
         ),
         method="flag_only",
         confidence="medium",
