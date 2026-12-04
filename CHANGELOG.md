@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0a1 (2026-12-03)
+## 0.1.0 (2026-12-04)
 
 ### Added
 - Per-column missingness analysis (`analyzer.py`): dtype classification (`numeric`, `categorical`, `boolean`, `datetime`, `text/id`), symmetry check, and missing-indicator matrix.

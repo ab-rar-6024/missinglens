@@ -5,9 +5,9 @@ Analyze missing data per column: how much is missing, what pattern the missingne
 ## Install
 
 ```bash
-pip install --pre missinglens
+pip install missinglens
 # Optional plotting support:
-pip install --pre "missinglens[plot]"
+pip install "missinglens[plot]"
 ```
 
 ## Quick Start
