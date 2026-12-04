@@ -5,9 +5,9 @@ Analyze missing data per column: how much is missing, what pattern the missingne
 ## Install
 
 ```bash
-pip install missinglens
+pip install --pre missinglens
 # Optional plotting support:
-pip install "missinglens[plot]"
+pip install --pre "missinglens[plot]"
 ```
 
 ## Quick Start
@@ -60,4 +60,7 @@ missinglens data.csv --time-col date --out report.html
 - `MNAR` cannot be proven from observed data alone; when suspected, use `flag_and_impute`.
 - Low-sample regimes (`missing_count < 15` or `n < 100`) have low statistical power.
 - `POWER_TABLE` was calibrated on synthetic trends and may overestimate power for weaker real-world trends.
+- `TREND` is a significance test and may flag tiny effects at very large `n`.
+- Patterns are chosen by fixed precedence (`BLOCK`, `TREND`, `SEASONAL`, `CO-MISSING`, `MAR`) and only the first is reported in `summary()`.
+- All accuracy numbers come from synthetic data.
 - In the fresh-seed evaluation (`3000..3049`, [docs/evaluation_final.md](docs/evaluation_final.md)), wrong-but-confident verdicts exceeded 5% in 3 regimes: `n=200, rate=0.20, MAR` (`3/50`, 6.0%), `n=200, rate=0.20, TREND` (`4/50`, 8.0%), and `n=10000, rate=0.10, CO-MISSING` (`6/100`, 6.0%).
